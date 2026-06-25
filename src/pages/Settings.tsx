@@ -1,0 +1,346 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Store, Database, FileText, Upload, Download, CheckCircle, XCircle, Lock, LogIn, TrendingUp, DollarSign, ShoppingBag } from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Select } from '../components/ui/Select';
+import db from '../db/schema';
+import { exportBackup, downloadBackup, importBackup } from '../utils/backup';
+import { formatCurrency } from '../utils/format';
+
+const SETTINGS_CODE = 'akin54';
+
+type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
+
+const periodOptions: { value: Period; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'all', label: 'All Time' },
+];
+
+function safeDate(val: any): Date {
+  if (val instanceof Date) return val;
+  if (typeof val === 'string' || typeof val === 'number') return new Date(val);
+  return new Date();
+}
+
+function getPeriodRange(period: Period) {
+  const now = new Date();
+  switch (period) {
+    case 'daily': {
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      return { start, label: 'Today' };
+    }
+    case 'weekly': {
+      const start = new Date(now);
+      const day = start.getDay();
+      const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+      start.setDate(diff);
+      start.setHours(0, 0, 0, 0);
+      return { start, label: 'This Week' };
+    }
+    case 'monthly': {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      return { start, label: 'This Month' };
+    }
+    case 'yearly': {
+      const start = new Date(now.getFullYear(), 0, 1);
+      return { start, label: 'This Year' };
+    }
+    case 'all':
+      return { start: new Date(0), label: 'All Time' };
+  }
+}
+
+export function Settings() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importStatus, setImportStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [productCount, setProductCount] = useState(0);
+
+  // Revenue overview
+  const [revenuePeriod, setRevenuePeriod] = useState<Period>('daily');
+  const [revenue, setRevenue] = useState(0);
+  const [revenueLabel, setRevenueLabel] = useState('Today');
+
+  // Sales period stats
+  const [salesPeriod, setSalesPeriod] = useState<Period>('daily');
+  const [salesCount, setSalesCount] = useState(0);
+  const [salesLabel, setSalesLabel] = useState('Today');
+
+  useEffect(() => {
+    if (!authenticated) return;
+    async function load() {
+      const products = await db.products.count();
+      setProductCount(products);
+    }
+    load();
+  }, [authenticated]);
+
+  // Load revenue for selected period
+  useEffect(() => {
+    if (!authenticated) return;
+    async function loadRevenue() {
+      const { start, label } = getPeriodRange(revenuePeriod);
+      setRevenueLabel(label);
+      const sales = await db.sales
+        .filter((s: any) => {
+          const d = safeDate(s.createdAt);
+          return d >= start;
+        })
+        .toArray();
+      const total = sales.reduce((sum: number, s: any) => sum + s.grandTotal, 0);
+      setRevenue(total);
+    }
+    loadRevenue();
+  }, [authenticated, revenuePeriod]);
+
+  // Load sales count for selected period
+  useEffect(() => {
+    if (!authenticated) return;
+    async function loadSalesCount() {
+      const { start, label } = getPeriodRange(salesPeriod);
+      setSalesLabel(label);
+      const count = await db.sales
+        .filter((s: any) => {
+          const d = safeDate(s.createdAt);
+          return d >= start;
+        })
+        .count();
+      setSalesCount(count);
+    }
+    loadSalesCount();
+  }, [authenticated, salesPeriod]);
+
+  const handleUnlock = () => {
+    if (code === SETTINGS_CODE) {
+      setAuthenticated(true);
+      setCodeError(false);
+    } else {
+      setCodeError(true);
+    }
+  };
+
+  const handleExport = async () => {
+    const data = await exportBackup();
+    downloadBackup(data);
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const result = await importBackup(file);
+    setImportStatus(result);
+    if (result.success) {
+      const products = await db.products.count();
+      setProductCount(products);
+      // Refresh both cards
+      const { start: rStart } = getPeriodRange(revenuePeriod);
+      const revSales = await db.sales.filter((s: any) => safeDate(s.createdAt) >= rStart).toArray();
+      setRevenue(revSales.reduce((sum: number, s: any) => sum + s.grandTotal, 0));
+      const { start: sStart } = getPeriodRange(salesPeriod);
+      const sc = await db.sales.filter((s: any) => safeDate(s.createdAt) >= sStart).count();
+      setSalesCount(sc);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleClearData = async () => {
+    if (window.confirm('Are you sure? This will delete all products, sales, and customers.\n\nTip: Export a backup first to avoid losing data!')) {
+      await db.products.clear();
+      await db.sales.clear();
+      await db.customers.clear();
+      setProductCount(0);
+      setSalesCount(0);
+      setRevenue(0);
+      setImportStatus({ success: true, message: 'All data cleared successfully.' });
+    }
+  };
+
+  // Show lock screen if not authenticated
+  if (!authenticated) {
+    return (
+      <div className="max-w-md mx-auto mt-16">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-8 h-8 text-gray-500" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Settings Locked</h2>
+            <p className="text-sm text-gray-500 mt-1">Enter the access code to proceed</p>
+          </div>
+          <div className="space-y-4">
+            <Input
+              type="password"
+              placeholder="Access code"
+              value={code}
+              onChange={(e) => { setCode(e.target.value); setCodeError(false); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
+              error={codeError ? 'Incorrect code. Try again.' : undefined}
+            />
+            <Button onClick={handleUnlock} className="w-full">
+              <LogIn className="w-4 h-4 mr-2" /> Unlock Settings
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
+        <Button variant="ghost" size="sm" onClick={() => setAuthenticated(false)}>
+          <Lock className="w-4 h-4 mr-1" /> Lock
+        </Button>
+      </div>
+
+      {/* Revenue Overview Card */}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-green-600" />
+            Revenue Overview
+          </h3>
+        </div>
+        <div className="p-6">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-green-50">
+              <DollarSign className="w-8 h-8 text-green-600" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-500">{revenueLabel}</p>
+                <div className="w-32">
+                  <Select
+                    options={periodOptions}
+                    value={revenuePeriod}
+                    onChange={(e) => setRevenuePeriod(e.target.value as Period)}
+                  />
+                </div>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{formatCurrency(revenue)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sales Stats Card */}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-blue-600" />
+            Sales Stats
+          </h3>
+        </div>
+        <div className="p-6">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-blue-50">
+              <ShoppingBag className="w-8 h-8 text-blue-600" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-500">{salesLabel}</p>
+                <div className="w-32">
+                  <Select
+                    options={periodOptions}
+                    value={salesPeriod}
+                    onChange={(e) => setSalesPeriod(e.target.value as Period)}
+                  />
+                </div>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 mt-1">
+                {salesCount} sale{salesCount !== 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Backup & Restore */}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+            <Database className="w-5 h-5 text-blue-600" />
+            Data Management
+          </h3>
+        </div>
+        <div className="p-6 space-y-6">
+          {/* Database Stats */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-blue-50 rounded-lg p-4 text-center">
+              <p className="text-2xl font-bold text-blue-700">{productCount}</p>
+              <p className="text-sm text-blue-600">Products</p>
+            </div>
+            <div className="bg-green-50 rounded-lg p-4 text-center">
+              <p className="text-2xl font-bold text-green-700">{salesCount}</p>
+              <p className="text-sm text-green-600">{salesLabel} Sales</p>
+            </div>
+          </div>
+
+          {/* Data Safety Info */}
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
+            <p className="font-medium mb-1">🛡️ Data Safety</p>
+            <ul className="list-disc list-inside space-y-1 text-amber-700">
+              <li><strong>Every sale</strong> is saved as a separate record — nothing is ever overwritten</li>
+              <li><strong>Auto-backup:</strong> Each sale also saves to localStorage as fallback</li>
+              <li><strong>Export:</strong> Download a JSON file of all data to keep on your computer</li>
+              <li><strong>Import:</strong> Restore data from a previously exported backup file</li>
+            </ul>
+          </div>
+
+          {/* Import Status */}
+          {importStatus && (
+            <div className={`flex items-center gap-2 p-3 rounded-lg text-sm ${importStatus.success ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+              {importStatus.success ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
+              {importStatus.message}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="w-4 h-4 mr-2" /> Export Backup
+            </Button>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="w-4 h-4 mr-2" /> Import Backup
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              onChange={handleImport}
+              className="hidden"
+            />
+            <Button variant="danger" onClick={handleClearData}>
+              <Database className="w-4 h-4 mr-2" /> Clear All Data
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Store Info */}
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-purple-50">
+            <Store className="w-5 h-5 text-purple-600" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-gray-900">Store Info</h3>
+            <p className="text-sm text-gray-500">Similolu v1.0.0</p>
+          </div>
+        </div>
+        <p className="text-sm text-gray-600">
+          Each sale is stored as an individual permanent record. Stock quantities are updated live.
+          Use Export to keep permanent backups on your computer.
+          All prices are in Nigerian Naira (₦).
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -56,7 +56,6 @@
     "directories": {
       "buildResources": "public"
     },
-    "desktopName": "SwiftRetail",
     "win": {
       "target": ["portable"],
       "icon": "public/icon.ico"

@@ -47,13 +47,13 @@ export function downloadBackup(data: BackupData) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `similolu-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `swiftretail-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
 export function getBackupFileName(): string {
-  return localStorage.getItem('backupFileName') || 'similolu-backup.json';
+  return localStorage.getItem('backupFileName') || 'swiftretail-backup.json';
 }
 
 export function setBackupFileName(fileName: string) {
@@ -153,6 +153,19 @@ export async function autoSaveToLocalStorage() {
     const data = await exportBackup();
     localStorage.setItem(LS_KEY, JSON.stringify(data));
     console.log('Auto-backup saved to localStorage');
+    
+    // Also save to file in Electron for portability
+    if (typeof window !== 'undefined' && 'electronAPI' in window) {
+      try {
+        const result = await saveBackupFile(data, 'swiftretail-backup.json');
+        if (result.success) {
+          console.log(`Auto-backup saved to file: ${result.path}`);
+        }
+      } catch (e) {
+        console.warn('File backup failed (localStorage backup still available):', e);
+      }
+    }
+    
     toast.success('Auto-backup saved successfully');
   } catch (err) {
     console.error('Auto-backup failed:', err);
@@ -259,7 +272,7 @@ const MAX_BACKUPS = 5;
 export async function rotateBackups() {
   try {
     const keys = Object.keys(localStorage);
-    const backupKeys = keys.filter(key => key.startsWith('swiftretail_backup_'));
+    const backupKeys = keys.filter(key => key.startsWith('swiftretail_backup_') && key !== LS_KEY);
     
     if (backupKeys.length > MAX_BACKUPS) {
       // Sort by timestamp (oldest first)
@@ -290,6 +303,18 @@ export async function enhancedAutoSave() {
     
     localStorage.setItem(lsKey, JSON.stringify(data));
     console.log(`Enhanced auto-backup saved: ${lsKey}`);
+    
+    // Also save to file in Electron for portability
+    if (typeof window !== 'undefined' && 'electronAPI' in window) {
+      try {
+        const result = await saveBackupFile(data, `swiftretail-backup-${timestamp}.json`);
+        if (result.success) {
+          console.log(`Enhanced backup saved to file: ${result.path}`);
+        }
+      } catch (e) {
+        console.warn('File backup failed (localStorage backup still available):', e);
+      }
+    }
     
     // Rotate backups
     await rotateBackups();

@@ -2,6 +2,8 @@
   "name": "swiftretail",
   "private": true,
   "version": "0.0.0",
+  "description": "Retail management application for inventory and sales",
+  "author": "SwiftRetail Team",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +12,8 @@
     "preview": "vite preview",
     "package": "electron-builder",
     "package:linux": "npm run build && electron-builder --linux AppImage",
-    "package:win": "npm run build && electron-builder --win portable"
+    "package:win": "npm run build && electron-builder --win nsis portable",
+    "package:all": "npm run build && electron-builder -wml --x64"
   },
   "dependencies": {
     "dexie": "^4.4.4",
@@ -58,13 +61,22 @@
       "output": "dist",
       "buildResources": "public"
     },
+    "extraMetadata": {
+      "main": "main.js"
+    },
     "win": {
-      "target": ["portable"],
+      "target": ["nsis", "portable"],
       "icon": "public/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}-win.exe"
     },
     "linux": {
       "target": ["AppImage"],
-      "category": "Utility"
+      "category": "Utility",
+      "artifactName": "${productName}-${version}-x86_64.AppImage"
     }
   }
 }

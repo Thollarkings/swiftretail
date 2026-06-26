@@ -11,6 +11,7 @@ import {
   Store,
   ScanLine,
 } from 'lucide-react';
+import { ToastContainer } from './ui/Toast';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -26,6 +27,9 @@ export function Layout() {
 
   return (
     <div className="flex h-screen bg-primary">
+      {/* Global toast notifications */}
+      <ToastContainer />
+
       {/* Sidebar */}
       <aside
         className={`${
@@ -40,8 +44,7 @@ export function Layout() {
           {!collapsed && (
             <span className="text-lg font-bold bg-gradient-to-r from-primary-900 to-accent-600 dark:from-primary-50 dark:to-accent-400 bg-clip-text text-transparent whitespace-nowrap">
               Similolu
-            </span>
-          )}
+            it
         </div>
 
         {/* Navigation */}

@@ -49,11 +49,13 @@
       "public/**/*",
       "package.json",
       "main.js",
+      "preload.js",
       "vite.config.ts",
       "tsconfig.json",
       ".env"
     ],
     "directories": {
+      "output": "dist",
       "buildResources": "public"
     },
     "win": {

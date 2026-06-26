@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { formatCurrency, calculateTax, formatDate } from '../../utils/format';
+import { toast } from '../../store/toastStore';
 import { categories } from '../../db/mockData';
 import type { Sale } from '../../db/schema';
 

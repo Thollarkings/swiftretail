@@ -5,7 +5,7 @@ import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { CodeVerificationModal } from '../components/CodeVerificationModal';
 import db from '../db/schema';
-import { exportBackup, downloadBackup, importBackup } from '../utils/backup';
+import { exportBackup, downloadBackup, importBackup, getBackupFileName, setBackupFileName, getBackupRestoreStatus, loadBackupFile } from '../utils/backup';
 import { formatCurrency } from '../utils/format';
 
 const SETTINGS_CODE = 'akin54';
@@ -62,6 +62,8 @@ export function Settings() {
   const [showClearDataConfirm, setShowClearDataConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importStatus, setImportStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const [restoreStatus, setRestoreStatus] = useState<{ success: boolean; message: string; fileName: string; path?: string; time: string } | null>(null);
+  const [backupFileName, setBackupFileNameState] = useState(getBackupFileName());
   const [productCount, setProductCount] = useState(0);
 
   // Revenue overview
@@ -79,6 +81,9 @@ export function Settings() {
     async function load() {
       const products = await db.products.count();
       setProductCount(products);
+      const status = getBackupRestoreStatus();
+      setRestoreStatus(status);
+      setBackupFileNameState(getBackupFileName());
     }
     load();
   }, [authenticated]);
@@ -130,6 +135,37 @@ export function Settings() {
   const handleExport = async () => {
     const data = await exportBackup();
     downloadBackup(data);
+  };
+
+  const handleRestoreBackup = async () => {
+    const result = await loadBackupFile(backupFileName);
+    if (result.success && result.data) {
+      await db.products.clear();
+      await db.sales.clear();
+      await db.customers.clear();
+      for (const product of result.data.products) {
+        await db.products.add(product);
+      }
+      for (const sale of result.data.sales) {
+        await db.sales.add(sale);
+      }
+      for (const customer of result.data.customers) {
+        await db.customers.add(customer);
+      }
+      const products = await db.products.count();
+      setProductCount(products);
+      setRestoreStatus({ success: true, message: 'Restored from app backup file successfully.', fileName: backupFileName, path: result.path, time: new Date().toISOString() });
+      setImportStatus({ success: true, message: 'App backup restored successfully.' });
+    } else {
+      setRestoreStatus({ success: false, message: result.error || 'Failed to restore backup.', fileName: backupFileName, time: new Date().toISOString() });
+      setImportStatus({ success: false, message: result.error || 'Failed to restore backup.' });
+    }
+  };
+
+  const handleBackupFileNameChange = async (value: string) => {
+    setBackupFileNameState(value);
+    setBackupFileName(value);
+    setImportStatus({ success: true, message: `Backup file name set to ${value}` });
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -287,6 +323,25 @@ export function Settings() {
               <p className="text-sm text-green-600">{salesLabel} Sales</p>
             </div>
           </div>
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-gray-700">App Backup File Name</label>
+            <Input
+              value={backupFileName}
+              onChange={(e) => handleBackupFileNameChange(e.target.value)}
+              placeholder="similolu-backup.json"
+              className="mt-2"
+            />
+            <p className="mt-2 text-xs text-gray-500">This filename is saved in app storage and used for silent backup restore.</p>
+          </div>
+          {restoreStatus && (
+            <div className={`mt-4 rounded-lg p-4 text-sm ${restoreStatus.success ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+              <p className="font-semibold">Restore Status</p>
+              <p>{restoreStatus.message}</p>
+              <p className="mt-1 text-xs text-gray-500">File: {restoreStatus.fileName}</p>
+              {restoreStatus.path && <p className="text-xs text-gray-500">Path: {restoreStatus.path}</p>}
+              <p className="text-xs text-gray-500">Time: {new Date(restoreStatus.time).toLocaleString()}</p>
+            </div>
+          )}
 
           {/* Data Safety Info */}
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
@@ -314,6 +369,9 @@ export function Settings() {
             </Button>
             <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
               <Upload className="w-4 h-4 mr-2" /> Import Backup
+            </Button>
+            <Button variant="outline" onClick={handleRestoreBackup}>
+              <FileText className="w-4 h-4 mr-2" /> Restore App Backup
             </Button>
             <input
               ref={fileInputRef}

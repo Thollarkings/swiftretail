@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import db, { type CartItem, type Product, type Sale } from '../db/schema';
 import { calculateTax } from '../utils/format';
-import { autoSaveToLocalStorage, exportBackup, downloadBackup } from '../utils/backup';
+import { autoSaveToLocalStorage, exportBackup, saveBackupFile } from '../utils/backup';
+import { toast } from '../store/toastStore';
 
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -9,6 +10,25 @@ export function useCart() {
 
   const addItem = useCallback(async (product: Product, quantity: number = 1) => {
     const existing = items.find((item) => item.productId === product.id);
+    const alreadyInCart = existing ? existing.quantity : 0;
+
+    // Prevent overselling beyond available stock.
+    if (alreadyInCart + quantity > product.stockQty) {
+      const remaining = Math.max(0, product.stockQty - alreadyInCart);
+      if (remaining <= 0) {
+        toast.warning(
+          'Out of stock',
+          `${product.name} has no more units available to sell.`
+        );
+        return;
+      }
+      toast.warning(
+        'Limited stock',
+        `Only ${remaining} unit(s) of ${product.name} left. Quantity adjusted.`
+      );
+      quantity = remaining;
+    }
+
     if (existing) {
       setItems((prev) =>
         prev.map((item) =>
@@ -96,12 +116,13 @@ export function useCart() {
         setItems([]);
         // Auto-save to localStorage as fallback
         autoSaveToLocalStorage();
-        // Auto-download a single consolidated backup file after every sale
+        // Silent backup save to the app storage location in Electron
         const fullBackup = await exportBackup();
-        downloadBackup(fullBackup);
+        await saveBackupFile(fullBackup);
         return sale;
       } catch (err) {
         console.error('Checkout failed:', err);
+        toast.error('Checkout failed', 'The sale could not be completed. Please try again.');
         throw err;
       } finally {
         setLoading(false);

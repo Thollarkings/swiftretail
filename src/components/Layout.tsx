@@ -44,7 +44,8 @@ export function Layout() {
           {!collapsed && (
             <span className="text-lg font-bold bg-gradient-to-r from-primary-900 to-accent-600 dark:from-primary-50 dark:to-accent-400 bg-clip-text text-transparent whitespace-nowrap">
               Similolu
-            it
+            </span>
+          )}
         </div>
 
         {/* Navigation */}
@@ -54,13 +55,15 @@ export function Layout() {
               key={item.to}
               to={item.to}
               end={item.to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+className={({ isActive }) => {
+                const classes = [
+                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
                   isActive
                     ? 'bg-accent-500 text-white shadow-md'
-                    : 'text-primary-600 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-700 hover:text-primary-900 dark:hover:text-primary-50'
-                }`
-              }
+                    : 'text-primary-600 dark:text-primary-300 hover:bg-primary-700 hover:text-primary-900 dark:hover:text-primary-50'
+                ];
+                return classes.join(' ');
+              }}
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
               {!collapsed && <span>{item.label}</span>}

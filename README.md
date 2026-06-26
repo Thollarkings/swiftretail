@@ -73,3 +73,25 @@ export default defineConfig([
 ])
 
 ```
+
+## Building Windows portable executable
+
+This repo includes a GitHub Actions workflow that builds a Windows portable executable (.exe) using `electron-builder` on a Windows runner.
+
+Steps:
+
+1. Provide a proper Windows icon at `public/icon.ico` (recommended 256x256 or 512x512). You can convert `public/icon.svg` to `.ico` using ImageMagick on a machine that has it installed:
+
+```bash
+convert public/icon.svg -resize 256x256 public/icon.ico
+```
+
+2. Trigger the GitHub Actions workflow from the `main` branch or run it locally on a Windows machine:
+
+```bash
+# Build artifact locally on Windows
+npm ci
+npm run package:win
+```
+
+3. The workflow uploads the portable executable as an artifact named `SwiftRetail-Windows-Portable`.

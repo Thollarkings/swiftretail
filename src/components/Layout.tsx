@@ -25,18 +25,20 @@ export function Layout() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-primary">
       {/* Sidebar */}
       <aside
         className={`${
           collapsed ? 'w-16' : 'w-64'
-        } flex flex-col bg-white border-r border-gray-200 transition-all duration-300 no-print`}
+        } flex flex-col bg-primary border-r border-primary-200 dark:border-primary-700 transition-all duration-300 no-print shadow-sm`}
       >
         {/* Logo */}
-        <div className="flex items-center gap-2 px-4 h-16 border-b border-gray-200">
-          <Store className="w-8 h-8 text-blue-600 flex-shrink-0" />
+        <div className="flex items-center gap-3 px-4 h-16 border-b border-primary-200 dark:border-primary-700">
+          <div className="p-2 rounded-lg bg-accent-500 flex-shrink-0">
+            <Store className="w-6 h-6 text-white" />
+          </div>
           {!collapsed && (
-            <span className="text-xl font-bold text-gray-900 whitespace-nowrap">
+            <span className="text-lg font-bold bg-gradient-to-r from-primary-900 to-accent-600 dark:from-primary-50 dark:to-accent-400 bg-clip-text text-transparent whitespace-nowrap">
               Similolu
             </span>
           )}
@@ -50,10 +52,10 @@ export function Layout() {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-accent-500 text-white shadow-md'
+                    : 'text-primary-600 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-700 hover:text-primary-900 dark:hover:text-primary-50'
                 }`
               }
             >
@@ -66,7 +68,7 @@ export function Layout() {
         {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center justify-center h-12 border-t border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+          className="flex items-center justify-center h-12 border-t border-primary-200 dark:border-primary-700 text-primary-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-700 transition-colors"
         >
           {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
         </button>
@@ -75,21 +77,23 @@ export function Layout() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Top navbar */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 no-print">
-          <h1 className="text-lg font-semibold text-gray-900">Similolu Pharmaceutical Chemists & Supermart</h1>
+        <header className="h-16 bg-primary border-b border-primary-200 dark:border-primary-700 flex items-center justify-between px-6 no-print shadow-sm">
+          <h1 className="text-lg font-semibold text-primary-900 dark:text-primary-50">Similolu Pharmaceutical & Supermart</h1>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-500">Store App</span>
+            <span className="text-sm text-primary-500 dark:text-primary-400">Store App</span>
           </div>
         </header>
 
         {/* Page content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <Outlet />
+        <div className="flex-1 overflow-y-auto p-6 bg-primary-50 dark:bg-primary-900/50">
+          <div className="animate-fade-in">
+            <Outlet />
+          </div>
         </div>
 
         {/* Footer */}
-        <footer className="h-10 bg-white border-t border-gray-200 flex items-center justify-center px-6 no-print">
-          <p className="text-xs text-gray-400">Similolu &copy; 2026</p>
+        <footer className="h-10 bg-primary border-t border-primary-200 dark:border-primary-700 flex items-center justify-center px-6 no-print shadow-sm">
+          <p className="text-xs text-primary-400 dark:text-primary-500">Similolu &copy; 2026 • Professional Retail Management</p>
         </footer>
       </main>
     </div>

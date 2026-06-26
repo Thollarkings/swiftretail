@@ -3,6 +3,7 @@ import { Store, Database, FileText, Upload, Download, CheckCircle, XCircle, Lock
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
+import { CodeVerificationModal } from '../components/CodeVerificationModal';
 import db from '../db/schema';
 import { exportBackup, downloadBackup, importBackup } from '../utils/backup';
 import { formatCurrency } from '../utils/format';
@@ -58,6 +59,7 @@ export function Settings() {
   const [authenticated, setAuthenticated] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
+  const [showClearDataConfirm, setShowClearDataConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importStatus, setImportStatus] = useState<{ success: boolean; message: string } | null>(null);
   const [productCount, setProductCount] = useState(0);
@@ -150,15 +152,18 @@ export function Settings() {
   };
 
   const handleClearData = async () => {
-    if (window.confirm('Are you sure? This will delete all products, sales, and customers.\n\nTip: Export a backup first to avoid losing data!')) {
-      await db.products.clear();
-      await db.sales.clear();
-      await db.customers.clear();
-      setProductCount(0);
-      setSalesCount(0);
-      setRevenue(0);
-      setImportStatus({ success: true, message: 'All data cleared successfully.' });
-    }
+    setShowClearDataConfirm(true);
+  };
+
+  const handleConfirmClearData = async () => {
+    await db.products.clear();
+    await db.sales.clear();
+    await db.customers.clear();
+    setProductCount(0);
+    setSalesCount(0);
+    setRevenue(0);
+    setShowClearDataConfirm(false);
+    setImportStatus({ success: true, message: 'All data cleared successfully.' });
   };
 
   // Show lock screen if not authenticated
@@ -341,6 +346,16 @@ export function Settings() {
           All prices are in Nigerian Naira (₦).
         </p>
       </div>
+
+      {/* Code Verification Modal for Clear Data */}
+      <CodeVerificationModal
+        isOpen={showClearDataConfirm}
+        title="Clear All Data"
+        message="This action cannot be undone. All products, sales, and customers will be permanently deleted. Enter the security code to confirm."
+        requiredCode={SETTINGS_CODE}
+        onConfirm={handleConfirmClearData}
+        onCancel={() => setShowClearDataConfirm(false)}
+      />
     </div>
   );
 }

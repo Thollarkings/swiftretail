@@ -7,89 +7,76 @@ import type { Product, Sale } from '../../db/schema';
 export function Dashboard() {
   const [stats, setStats] = useState({
     totalProducts: 0,
-    totalSales: 0,
     lowStockItems: 0,
   });
-  const [recentSales, setRecentSales] = useState<Sale[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     async function load() {
       const products = await db.products.toArray();
-      const sales = await db.sales.orderBy('createdAt').reverse().limit(10).toArray();
+      const lowStock = products.filter((p: Product) => p.stockQty <= p.lowStockThreshold);
       setStats({
         totalProducts: products.length,
-        totalSales: sales.length,
-        lowStockItems: products.filter((p: Product) => p.stockQty <= p.lowStockThreshold).length,
+        lowStockItems: lowStock.length,
       });
-      setRecentSales(sales);
+      setLowStockProducts(lowStock);
     }
     load();
   }, []);
 
   const cards = [
-    { label: 'Total Products', value: stats.totalProducts, icon: Package, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'Total Sales', value: stats.totalSales, icon: ShoppingCart, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Low Stock Items', value: stats.lowStockItems, icon: TrendingUp, color: 'text-red-600', bg: 'bg-red-50' },
+    { label: 'Total Products', value: stats.totalProducts, icon: Package, color: 'text-accent-600 dark:text-accent-400', bg: 'bg-accent-50 dark:bg-accent-900/20' },
+    { label: 'Low Stock Items', value: stats.lowStockItems, icon: TrendingUp, color: 'text-danger-600 dark:text-danger-400', bg: 'bg-danger-50 dark:bg-danger-900/20' },
   ];
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
+      <h2 className="text-3xl font-bold text-primary-900 dark:text-primary-50">Dashboard</h2>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {cards.map((card) => (
-          <div key={card.label} className="bg-white rounded-xl border border-gray-200 p-6 flex items-center gap-4">
+          <div key={card.label} className="bg-primary dark:bg-primary-800 rounded-xl border-2 border-primary-200 dark:border-primary-700 p-6 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow duration-200">
             <div className={`p-3 rounded-lg ${card.bg}`}>
               <card.icon className={`w-6 h-6 ${card.color}`} />
             </div>
             <div>
-              <p className="text-sm text-gray-500">{card.label}</p>
-              <p className="text-2xl font-bold text-gray-900">{card.value}</p>
+              <p className="text-sm font-medium text-primary-600 dark:text-primary-400">{card.label}</p>
+              <p className="text-3xl font-bold text-primary-900 dark:text-primary-50">{card.value}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Recent Sales */}
-      <div className="bg-white rounded-xl border border-gray-200">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Recent Sales</h3>
+      {/* Low stock items */}
+      <div className="bg-primary dark:bg-primary-800 rounded-xl border-2 border-primary-200 dark:border-primary-700 shadow-sm">
+        <div className="px-6 py-4 border-b-2 border-primary-200 dark:border-primary-700">
+          <h3 className="text-lg font-bold text-primary-900 dark:text-primary-50">Low stock items</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b border-gray-100">
-                <th className="px-6 py-3 font-medium">Items</th>
-                <th className="px-6 py-3 font-medium">Payment</th>
-                <th className="px-6 py-3 font-medium">Total</th>
-                <th className="px-6 py-3 font-medium">Date</th>
+              <tr className="text-left font-semibold text-primary-700 dark:text-primary-300 border-b-2 border-primary-200 dark:border-primary-700">
+                <th className="px-6 py-3">Product</th>
+                <th className="px-6 py-3">SKU</th>
+                <th className="px-6 py-3">Stock</th>
+                <th className="px-6 py-3">Threshold</th>
               </tr>
             </thead>
             <tbody>
-              {recentSales.length === 0 ? (
+              {lowStockProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-gray-400">
-                    No sales yet. Start selling from the POS!
+                  <td colSpan={4} className="px-6 py-8 text-center text-primary-400 dark:text-primary-500">
+                    No low stock items today.
                   </td>
                 </tr>
               ) : (
-                recentSales.map((sale) => (
-                  <tr key={sale.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-6 py-3 text-gray-900">
-                      {sale.items.length} item{sale.items.length > 1 ? 's' : ''}
-                    </td>
-                    <td className="px-6 py-3">
-                      <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
-                        {sale.paymentMethod}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 font-medium text-gray-900">
-                      {formatCurrency(sale.grandTotal)}
-                    </td>
-                    <td className="px-6 py-3 text-gray-500">
-                      {new Date(sale.createdAt).toLocaleDateString()}
-                    </td>
+                lowStockProducts.map((product) => (
+                  <tr key={product.id} className="border-b border-primary-100 dark:border-primary-700 hover:bg-primary-50 dark:hover:bg-primary-700/50 transition-colors duration-150">
+                    <td className="px-6 py-3 font-medium text-primary-900 dark:text-primary-50">{product.name}</td>
+                    <td className="px-6 py-3 text-primary-600 dark:text-primary-400">{product.sku}</td>
+                    <td className="px-6 py-3 font-semibold text-danger-600 dark:text-danger-400">{product.stockQty}</td>
+                    <td className="px-6 py-3 text-primary-600 dark:text-primary-400">{product.lowStockThreshold}</td>
                   </tr>
                 ))
               )}

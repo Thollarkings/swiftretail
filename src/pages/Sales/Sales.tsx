@@ -51,6 +51,14 @@ export function Sales() {
   }, []);
 
   const filtered = sales.filter((s) => {
+    // Filter by today's date
+    const { start, end } = getTodayRange();
+    const d = safeDate(s.createdAt);
+    const isToday = d >= start && d <= end;
+    
+    if (!isToday) return false;
+    
+    // Then apply search filter
     if (!search) return true;
     const q = search.toLowerCase();
     return (

@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "package": "electron-builder"
+    "package": "electron-builder",
+    "package:linux": "npm run build && electron-builder --linux AppImage",
+    "package:win": "npm run build && electron-builder --win portable"
   },
   "dependencies": {
     "dexie": "^4.4.4",
@@ -38,6 +40,8 @@
   },
   "main": "main.js",
   "build": {
+    "appId": "com.thollarkings.swiftretail",
+    "productName": "SwiftRetail",
     "files": [
       "dist/**/*",
       "node_modules/**/*",
@@ -48,6 +52,18 @@
       "vite.config.ts",
       "tsconfig.json",
       ".env"
-    ]
+    ],
+    "directories": {
+      "buildResources": "public"
+    },
+    "desktopName": "SwiftRetail",
+    "win": {
+      "target": ["portable"],
+      "icon": "public/icon.ico"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility"
+    }
   }
 }

@@ -4,11 +4,25 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { CodeVerificationModal } from '../components/CodeVerificationModal';
+import { useSettingsStore } from '../store/settingsStore';
 import db from '../db/schema';
 import { exportBackup, downloadBackup, importBackup, getBackupFileName, setBackupFileName, getBackupRestoreStatus, loadBackupFile } from '../utils/backup';
 import { formatCurrency } from '../utils/format';
 
-const SETTINGS_CODE = 'akin54';
+const DEFAULT_SETTINGS_CODE = 'swift26';
+const STORED_SETTINGS_CODE_KEY = 'settingsCode';
+
+function validateSettingsCode(code: string): boolean {
+  return code.length >= 4 && /^[a-zA-Z0-9]+$/.test(code);
+}
+
+function getSettingsCode(): string {
+  return localStorage.getItem(STORED_SETTINGS_CODE_KEY) || DEFAULT_SETTINGS_CODE;
+}
+
+function setSettingsCode(code: string): void {
+  localStorage.setItem(STORED_SETTINGS_CODE_KEY, code);
+}
 
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
@@ -65,6 +79,9 @@ export function Settings() {
   const [restoreStatus, setRestoreStatus] = useState<{ success: boolean; message: string; fileName: string; path?: string; time: string } | null>(null);
   const [backupFileName, setBackupFileNameState] = useState(getBackupFileName());
   const [productCount, setProductCount] = useState(0);
+const [localStoreName, setLocalStoreName] = useState(useSettingsStore.getState().storeName);
+  const [newSettingsCode, setNewSettingsCode] = useState('');
+  const [codeChangeStatus, setCodeChangeStatus] = useState<{ success: boolean; message: string } | null>(null);
 
   // Revenue overview
   const [revenuePeriod, setRevenuePeriod] = useState<Period>('daily');
@@ -84,6 +101,7 @@ export function Settings() {
       const status = getBackupRestoreStatus();
       setRestoreStatus(status);
       setBackupFileNameState(getBackupFileName());
+      setLocalStoreName(useSettingsStore.getState().storeName);
     }
     load();
   }, [authenticated]);
@@ -124,7 +142,7 @@ export function Settings() {
   }, [authenticated, salesPeriod]);
 
   const handleUnlock = () => {
-    if (code === SETTINGS_CODE) {
+    if (code === getSettingsCode()) {
       setAuthenticated(true);
       setCodeError(false);
     } else {
@@ -166,6 +184,18 @@ export function Settings() {
     setBackupFileNameState(value);
     setBackupFileName(value);
     setImportStatus({ success: true, message: `Backup file name set to ${value}` });
+  };
+
+  const handleChangeSettingsCode = () => {
+    const trimmed = newSettingsCode.trim();
+    if (!validateSettingsCode(trimmed)) {
+      setCodeChangeStatus({ success: false, message: 'Code must be at least 4 alphanumeric characters.' });
+      return;
+    }
+    setSettingsCode(trimmed);
+    setNewSettingsCode('');
+    setCodeChangeStatus({ success: true, message: 'Security code updated successfully.' });
+    setTimeout(() => setCodeChangeStatus(null), 3000);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -215,14 +245,14 @@ export function Settings() {
             <p className="text-sm text-gray-500 mt-1">Enter the access code to proceed</p>
           </div>
           <div className="space-y-4">
-            <Input
-              type="password"
-              placeholder="Access code"
-              value={code}
-              onChange={(e) => { setCode(e.target.value); setCodeError(false); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
-              error={codeError ? 'Incorrect code. Try again.' : undefined}
-            />
+<Input
+               type="password"
+               placeholder="Enter the default code 'swift26', or your custom code"
+               value={code}
+               onChange={(e) => { setCode(e.target.value); setCodeError(false); }}
+               onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
+               error={codeError ? 'Incorrect code. Try again.' : undefined}
+             />
             <Button onClick={handleUnlock} className="w-full">
               <LogIn className="w-4 h-4 mr-2" /> Unlock Settings
             </Button>
@@ -398,22 +428,66 @@ export function Settings() {
             <p className="text-sm text-gray-500">Similolu v1.0.0</p>
           </div>
         </div>
-        <p className="text-sm text-gray-600">
-          Each sale is stored as an individual permanent record. Stock quantities are updated live.
-          Use Export to keep permanent backups on your computer.
-          All prices are in Nigerian Naira (₦).
-        </p>
-      </div>
+
+<div>
+           <label className="block text-sm font-medium text-gray-700 mb-2">Store Name</label>
+           <Input
+             type="text"
+             value={localStoreName}
+             onChange={(e) => {
+               const value = e.target.value.slice(0, 100);
+               if (value.trim()) {
+                 setLocalStoreName(value);
+                 useSettingsStore.getState().setStoreName(value);
+               }
+             }}
+             placeholder="Enter your store name"
+             maxLength={100}
+             className="w-full"
+           />
+           <p className="mt-2 text-xs text-gray-500">This name appears in the header and on receipts.</p>
+         </div>
+
+         <p className="text-sm text-gray-600">
+           Each sale is stored as an individual permanent record. Stock quantities are updated live.
+           Use Export to keep permanent backups on your computer.
+           All prices are in Nigerian Naira (₦).
+         </p>
+
+         <div className="pt-4 border-t border-gray-200">
+           <label className="block text-sm font-medium text-gray-700 mb-2">Security Code</label>
+           <Input
+             type="password"
+             placeholder="Enter new code (min 4 alphanumeric chars)"
+             value={newSettingsCode}
+             onChange={(e) => setNewSettingsCode(e.target.value)}
+             className="w-full"
+           />
+           <div className="flex gap-2 mt-3">
+             <Button size="sm" onClick={handleChangeSettingsCode} disabled={!validateSettingsCode(newSettingsCode)}>
+               Update Code
+             </Button>
+             <Button size="sm" variant="ghost" onClick={() => setNewSettingsCode('')}>
+               Cancel
+             </Button>
+           </div>
+           {codeChangeStatus && (
+             <p className={`mt-2 text-xs ${codeChangeStatus.success ? 'text-green-600' : 'text-red-600'}`}>
+               {codeChangeStatus.message}
+             </p>
+           )}
+         </div>
+       </div>
 
       {/* Code Verification Modal for Clear Data */}
-      <CodeVerificationModal
-        isOpen={showClearDataConfirm}
-        title="Clear All Data"
-        message="This action cannot be undone. All products, sales, and customers will be permanently deleted. Enter the security code to confirm."
-        requiredCode={SETTINGS_CODE}
-        onConfirm={handleConfirmClearData}
-        onCancel={() => setShowClearDataConfirm(false)}
-      />
+<CodeVerificationModal
+         isOpen={showClearDataConfirm}
+         title="Clear All Data"
+         message="This action cannot be undone. All products, sales, and customers will be permanently deleted. Enter the security code to confirm."
+         requiredCode={getSettingsCode()}
+         onConfirm={handleConfirmClearData}
+         onCancel={() => setShowClearDataConfirm(false)}
+       />
     </div>
   );
 }

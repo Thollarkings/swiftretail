@@ -12,6 +12,7 @@ import {
   ScanLine,
 } from 'lucide-react';
 import { ToastContainer } from './ui/Toast';
+import { useSettingsStore } from '../store/settingsStore';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -24,6 +25,7 @@ const navItems = [
 
 export function Layout() {
   const [collapsed, setCollapsed] = useState(false);
+  const storeName = useSettingsStore(state => state.storeName);
 
   return (
     <div className="flex h-screen bg-primary">
@@ -43,7 +45,7 @@ export function Layout() {
           </div>
           {!collapsed && (
             <span className="text-lg font-bold bg-gradient-to-r from-primary-900 to-accent-600 dark:from-primary-50 dark:to-accent-400 bg-clip-text text-transparent whitespace-nowrap">
-              Similolu
+              SwiftRetail
             </span>
           )}
         </div>
@@ -84,7 +86,7 @@ className={({ isActive }) => {
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Top navbar */}
         <header className="h-16 bg-primary border-b border-primary-200 dark:border-primary-700 flex items-center justify-between px-6 no-print shadow-sm">
-          <h1 className="text-lg font-semibold text-primary-900 dark:text-primary-50">Similolu Pharmaceutical & Supermart</h1>
+          <h1 className="text-lg font-semibold text-primary-900 dark:text-primary-50">{storeName}</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm text-primary-500 dark:text-primary-400">Store App</span>
           </div>
@@ -99,7 +101,7 @@ className={({ isActive }) => {
 
         {/* Footer */}
         <footer className="h-10 bg-primary border-t border-primary-200 dark:border-primary-700 flex items-center justify-center px-6 no-print shadow-sm">
-          <p className="text-xs text-primary-400 dark:text-primary-500">Similolu &copy; 2026 • Professional Retail Management</p>
+          <p className="text-xs text-primary-400 dark:text-primary-500">Thollarkings &copy; 2026 • Professional Retail Management</p>
         </footer>
       </main>
     </div>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-const DEFAULT_STORE_NAME = 'Similolu Pharmaceutical & Supermart';
+const DEFAULT_STORE_NAME = 'Please add your business name in the settings page';
 
 interface SettingsState {
   storeName: string;

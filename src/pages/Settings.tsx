@@ -8,21 +8,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import db from '../db/schema';
 import { exportBackup, downloadBackup, importBackup, getBackupFileName, setBackupFileName, getBackupRestoreStatus, loadBackupFile } from '../utils/backup';
 import { formatCurrency } from '../utils/format';
-
-const DEFAULT_SETTINGS_CODE = 'swift26';
-const STORED_SETTINGS_CODE_KEY = 'settingsCode';
-
-function validateSettingsCode(code: string): boolean {
-  return code.length >= 4 && /^[a-zA-Z0-9]+$/.test(code);
-}
-
-function getSettingsCode(): string {
-  return localStorage.getItem(STORED_SETTINGS_CODE_KEY) || DEFAULT_SETTINGS_CODE;
-}
-
-function setSettingsCode(code: string): void {
-  localStorage.setItem(STORED_SETTINGS_CODE_KEY, code);
-}
+import { DEFAULT_SETTINGS_CODE, getSettingsCode, setSettingsCode, validateSettingsCode } from '../utils/settingsCode';
 
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
@@ -247,7 +233,7 @@ const [localStoreName, setLocalStoreName] = useState(useSettingsStore.getState()
           <div className="space-y-4">
 <Input
                type="password"
-               placeholder="Enter the default code 'swift26', or your custom code"
+                placeholder={`Enter the access code (default: ${DEFAULT_SETTINGS_CODE})`}
                value={code}
                onChange={(e) => { setCode(e.target.value); setCodeError(false); }}
                onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
@@ -456,13 +442,14 @@ const [localStoreName, setLocalStoreName] = useState(useSettingsStore.getState()
 
          <div className="pt-4 border-t border-gray-200">
            <label className="block text-sm font-medium text-gray-700 mb-2">Security Code</label>
-           <Input
-             type="password"
-             placeholder="Enter new code (min 4 alphanumeric chars)"
-             value={newSettingsCode}
-             onChange={(e) => setNewSettingsCode(e.target.value)}
-             className="w-full"
-           />
+            <Input
+              type="password"
+              placeholder="Enter new code (min 4 alphanumeric chars)"
+              value={newSettingsCode}
+              onChange={(e) => setNewSettingsCode(e.target.value)}
+              className="w-full"
+            />
+            <p className="mt-1 text-xs text-gray-500">This code (default: <strong>{DEFAULT_SETTINGS_CODE}</strong>) is required to confirm edits to inventory items and other destructive actions.</p>
            <div className="flex gap-2 mt-3">
              <Button size="sm" onClick={handleChangeSettingsCode} disabled={!validateSettingsCode(newSettingsCode)}>
                Update Code

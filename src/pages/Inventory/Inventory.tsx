@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { CodeVerificationModal } from '../../components/CodeVerificationModal';
+import { getSettingsCode } from '../../utils/settingsCode';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { categories } from '../../db/mockData';
 import type { Product } from '../../db/schema';
@@ -17,6 +18,7 @@ export function Inventory() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [showEditConfirm, setShowEditConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [productToDelete, setProductToDelete] = useState<number | null>(null);
   const [form, setForm] = useState({
@@ -49,6 +51,11 @@ export function Inventory() {
       sellingPrice: product.sellingPrice, taxRate: product.taxRate,
       lowStockThreshold: product.lowStockThreshold,
     });
+    setShowEditConfirm(true);
+  };
+
+  const handleEditConfirm = () => {
+    setShowEditConfirm(false);
     setShowModal(true);
   };
 
@@ -210,6 +217,21 @@ export function Inventory() {
           </div>
         </div>
       )}
+
+      {/* Code Verification Modal for Edit */}
+      <CodeVerificationModal
+        isOpen={showEditConfirm}
+        title="Edit Product"
+        message="Enter the security code to confirm editing this inventory item. Changes will be saved to the database."
+        requiredCode={getSettingsCode()}
+        confirmLabel="Edit Product"
+        variant="primary"
+        onConfirm={handleEditConfirm}
+        onCancel={() => {
+          setShowEditConfirm(false);
+          setEditing(null);
+        }}
+      />
 
       {/* Code Verification Modal for Delete */}
       <CodeVerificationModal

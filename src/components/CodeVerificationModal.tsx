@@ -10,6 +10,8 @@ interface CodeVerificationModalProps {
   requiredCode: string;
   onConfirm: () => void;
   onCancel: () => void;
+  confirmLabel?: string;
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline' | 'success' | 'warning';
 }
 
 export function CodeVerificationModal({
@@ -19,6 +21,8 @@ export function CodeVerificationModal({
   requiredCode,
   onConfirm,
   onCancel,
+  confirmLabel = 'Confirm Delete',
+  variant = 'danger',
 }: CodeVerificationModalProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -89,9 +93,9 @@ export function CodeVerificationModal({
             </Button>
             <Button
               onClick={handleSubmit}
-              variant="danger"
+              variant={variant}
             >
-              Confirm Delete
+              {confirmLabel}
             </Button>
           </div>
         </div>
